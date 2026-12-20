@@ -148,8 +148,8 @@ else:
                 st.rerun()
         for h in reversed(st.session_state.historial):
             st.write(f"• {h}")
-
     elif seccion == "⚖️ Apartado Legal":
         st.title("⚖️ Apartado Legal y Advertencia de Riesgo")
-        st.warning("⚠️**"Operar con Contratos por Diferencia (CFD) conlleva un riesgo sustancial debido a la naturaleza volatil de estos instrumentos, que puede dar lugar a pérdidas significativas. Como producto apalancado, los CFD pueden provocar la dismunucion de su capital, ya que el apalancamiento amplifica tanto los beneficios como las pérdidas. Además, al operar con CFD, usted no posee ni obtiene ningún derecho sobre los activos subyacentes. La negociación de CFD no es adecuada para todo el mundo. Las rentabilidades pasadas podran no considerarse un indicador de resultados futuros, y no puede garantizarse ninguna afirmación futura. Usted debe comprender plenamente los riesgos que implica.Axxo Trading Ltd da por entendido descargo de responsabilidad, sugerencias u opiniones sobre la compra, retención o venta de productos financieros.  )
+        st.warning("⚠️ **Operar con Contratos por Diferencia (CFD) conlleva un riesgo sustancial debido a la naturaleza volátil de estos instrumentos, que puede dar lugar a pérdidas significativas. Como producto apalancado, los CFD pueden provocar la disminución de su capital, ya que el apalancamiento amplifica tanto los beneficios como las pérdidas. Además, al operar con CFD, usted no posee ni obtiene ningún derecho sobre los activos subyacentes. La negociación de CFD no es adecuada para todo el mundo. Las rentabilidades pasadas podrán no considerarse un indicador de resultados futuros, y no puede garantizarse ninguna afirmación futura. Usted debe comprender plenamente los riesgos que implica. Axxo Trading da por entendido este descargo de responsabilidad y no emite sugerencias u opiniones sobre la compra, retención o venta de productos financieros.**")
+
         
