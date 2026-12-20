@@ -21,8 +21,8 @@ if "perfil" not in st.session_state:
     st.session_state.perfil = {"nombre": "", "telefono": "", "pais": "Colombia"}
 
 if st.session_state.usuario is None:
-    st.title("🔐 Bienvenido a AXXO Trading")
-    st.write("Plataforma de trading en tiempo real.")
+    st.title("🔐 Bienvenido a Axxo Trading")
+    st.write("Plataforma educativa y de simulación. Crea tu cuenta gratis para analizar mercados con gráficos en vivo sin dinero real.")
     tab1, tab2 = st.tabs(["Iniciar Sesion", "Registrarse"])
     with tab1:
         email = st.text_input("Correo electronico", key="l_email")
@@ -37,7 +37,7 @@ if st.session_state.usuario is None:
     with tab2:
         new_email = st.text_input("Tu correo electronico", key="r_email")
         new_pass = st.text_input("Contrasena (minimo 6 caracteres)", type="password", key="r_pass")
-        acepto = st.checkbox("Acepto los Terminos Legales.")
+        acepto = st.checkbox("Acepto los Terminos Legales y entiendo que es un simulador educativo sin dinero real.")
         if st.button("Crear Cuenta"):
             if not acepto:
                 st.warning("Marca la casilla legal para continuar.")
@@ -49,7 +49,7 @@ if st.session_state.usuario is None:
                     st.error(f"Error: {e}")
 else:
     st.sidebar.write(f"👤 **{st.session_state.usuario.email}**")
-    st.sidebar.metric("💰 Saldo", f"${st.session_state.saldo:,.2f} USD")
+    st.sidebar.metric("💰 Saldo Virtual (Demo)", f"${st.session_state.saldo:,.2f} USD")
     seccion = st.sidebar.radio("Menu:", ["📈 Mercados", "👤 Informacion Personal", "💳 Depositos", "💸 Retiros", "⚖️ Apartado Legal"])
     st.sidebar.divider()
     if st.sidebar.button("Cerrar Sesion"):
@@ -57,11 +57,10 @@ else:
         st.session_state.usuario = None
         st.rerun()
 
-    if seccion == "📈 Mercados (TradingView)":
-        st.title("📈 Axxo Trading: Gráficos en Vivo")
+    if seccion == "📈 Mercados":
+        st.title("📈 Axxo Trading: Gráficos en Vivo y Simulación")
         mercado = st.sidebar.radio("Mercado:", ["Materias Primas", "Acciones"])
         
-        # Diccionario: Nombre -> (Simbolo TradingView, Simbolo Yahoo para calcular precio demo)
         materias = {
             "Oro (Gold)": ("OANDA:XAUUSD", "GC=F"),
             "Plata (Silver)": ("OANDA:XAGUSD", "SI=F"),
@@ -85,11 +84,11 @@ else:
             nombre_activo = st.sidebar.selectbox("Accion:", list(acciones.keys()))
             tv_simbolo, yf_simbolo = acciones[nombre_activo]
 
-        # Widget Oficial de TradingView (Gratis)
+        tv_script = "https://tradingview.com" + "/tv.js"
         tv_html = f"""
         <div class="tradingview-widget-container">
           <div id="tradingview_chart"></div>
-          <script type="text/javascript" src="https://tradingview.com"></script>
+          <script type="text/javascript" src="{tv_script}"></script>
           <script type="text/javascript">
           new TradingView.widget({{
             "width": "100%",
@@ -109,7 +108,6 @@ else:
         """
         components.html(tv_html, height=510)
 
-        # Obtener precio de referencia para simular operaciones
         datos = yf.download(yf_simbolo, period="5d", interval="1d")
         if hasattr(datos.columns, 'levels'):
             datos.columns = datos.columns.get_level_values(0)
@@ -118,7 +116,7 @@ else:
         st.subheader(f"⚡ Operar en Modo Simulación — {nombre_activo} (Ref: ${precio:,.2f} USD)")
         c1, c2, c3 = st.columns([2, 1, 1])
         with c1:
-            monto = st.number_input("Monto (USD):", min_value=10.0, max_value=max(10.0, float(st.session_state.saldo)), value=min(500.0, max(10.0, float(st.session_state.saldo))))
+            monto = st.number_input("Monto virtual (USD):", min_value=10.0, max_value=max(10.0, float(st.session_state.saldo)), value=min(500.0, max(10.0, float(st.session_state.saldo))))
         with c2:
             st.write("")
             st.write("")
@@ -158,21 +156,21 @@ else:
                 st.session_state.perfil = {"nombre": nom, "telefono": tel, "pais": pais}
                 st.success("Guardado correctamente.")
 
-    elif seccion == "💳 Depositos (Demo)":
-        st.title("💳 Depósitos (Entorno de Pruebas)")
+    elif seccion == "💳 Depositos":
+        st.title("💳 Depósitos")
         st.info("⚠️ Aviso: Simulador educativo. No envíes dinero ni criptomonedas reales.")
         met = st.selectbox("Metodo:", ["USDT (Red TRC20 - Prueba)", "PayPal (Sandbox)"])
         if "USDT" in met:
-            st.write("Billetera USDT (TRC20)")
-            st.code("TX4xMJotehhq5rzRvyJDA2gksAgdSgQcE3")
+            st.write("Billetera USDT (TRC20) de prueba:")
+            st.code("T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb")
             m_dep = st.number_input("Monto virtual USDT:", min_value=10.0, max_value=50000.0, value=1000.0)
-            if st.button("Deposito USDT"):
+            if st.button("Simular Deposito USDT"):
                 st.session_state.saldo += m_dep
-                st.session_state.historial.append(f"Deposito USDT: +${m_dep:,.2f}")
+                st.session_state.historial.append(f"Deposito Virtual USDT: +${m_dep:,.2f}")
                 st.rerun()
         else:
-            st.write("Cuenta PayPal:")
-            st.code("SOLICITAR AL DEPARTAMENTO DE ATENCION AL INVERSIONISTA")
+            st.write("Cuenta PayPal de prueba:")
+            st.code("pagos-demo@axxo-trading.com")
             m_pp = st.number_input("Monto virtual USD:", min_value=10.0, max_value=50000.0, value=500.0)
             if st.button("Simular Deposito PayPal"):
                 st.session_state.saldo += m_pp
@@ -180,12 +178,12 @@ else:
                 st.rerun()
 
     elif seccion == "💸 Retiros":
-        st.title("💸 Retiros")
+        st.title("💸 Retiros (Entorno de Pruebas)")
         st.write(f"Saldo virtual disponible: **${st.session_state.saldo:,.2f} USD**")
         m_ret = st.selectbox("Metodo:", ["USDT (TRC20)", "PayPal"])
-        dest = st.text_input("Tu billetera USDT o correo PayPal de prueba:")
+        dest = st.text_input("Tu billetera USDT o correo PayPal:")
         val_ret = st.number_input("Monto virtual a retirar:", min_value=10.0, max_value=max(10.0, float(st.session_state.saldo)), value=min(100.0, max(10.0, float(st.session_state.saldo))))
-        if st.button("Solicitar Retiro"):
+        if st.button("Solicitar Retiro Virtual"):
             if dest.strip() == "":
                 st.error("Ingresa un destino.")
             elif val_ret <= st.session_state.saldo:
@@ -198,4 +196,4 @@ else:
     elif seccion == "⚖️ Apartado Legal":
         st.title("⚖️ Apartado Legal y Advertencia de Riesgo")
         st.warning("⚠️ **Operar con Contratos por Diferencia (CFD) conlleva un riesgo sustancial debido a la naturaleza volátil de estos instrumentos, que puede dar lugar a pérdidas significativas. Como producto apalancado, los CFD pueden provocar la disminución de su capital, ya que el apalancamiento amplifica tanto los beneficios como las pérdidas. Además, al operar con CFD, usted no posee ni obtiene ningún derecho sobre los activos subyacentes. La negociación de CFD no es adecuada para todo el mundo. Las rentabilidades pasadas podrán no considerarse un indicador de resultados futuros, y no puede garantizarse ninguna afirmación futura. Usted debe comprender plenamente los riesgos que implica. Axxo Trading da por entendido este descargo de responsabilidad y no emite sugerencias u opiniones sobre la compra, retención o venta de productos financieros.**")
-        st.info("ℹ️ **Aviso Regulatorio:**POLITICA AML/KYC SEGUN COMITE DE BASILEA.")
+        
