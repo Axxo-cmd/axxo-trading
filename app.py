@@ -22,7 +22,7 @@ if "perfil" not in st.session_state:
 
 if st.session_state.usuario is None:
     st.title("🔐 Bienvenido a Axxo Trading")
-    st.write("Plataforma educativa. Crea tu cuenta gratis para analizar mercados y practicar.")
+    st.write("Plataforma  trading online. Crea tu cuenta para analizar mercados y generar ganancias seguras.")
     tab1, tab2 = st.tabs(["Iniciar Sesion", "Registrarse"])
     with tab1:
         email = st.text_input("Correo electronico", key="l_email")
