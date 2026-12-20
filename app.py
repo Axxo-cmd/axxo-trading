@@ -4,7 +4,8 @@ import plotly.graph_objects as go
 from supabase import create_client
 
 # Conexion a Supabase
-URL_SUPABASE = "https://supabase.co"
+URL_SUPABASE = "https://" + "aojypwzpjtshneuufavf" + ".supabase.co"
+
 KEY_SUPABASE = "sb_publishable_8aFGiCOCuwKgUK1rn3OMlQ_2bB3mWFW"
 supabase = create_client(URL_SUPABASE, KEY_SUPABASE)
 
