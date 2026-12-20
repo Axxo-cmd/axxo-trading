@@ -37,7 +37,7 @@ if st.session_state.usuario is None:
     with tab2:
         new_email = st.text_input("Tu correo electronico", key="r_email")
         new_pass = st.text_input("Contrasena (minimo 6 caracteres)", type="password", key="r_pass")
-        acepto = st.checkbox("Acepto los Terminos Legales y entiendo que es un simulador educativo.")
+        acepto = st.checkbox("Acepto los Terminos Legales.")
         if st.button("Crear Cuenta"):
             if not acepto:
                 st.warning("Marca la casilla legal para continuar.")
