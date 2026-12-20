@@ -82,12 +82,12 @@ else:
             with c1:
                 monto = st.number_input("Monto virtual (USD):", min_value=10.0, max_value=max(10.0, float(st.session_state.saldo)), value=min(500.0, max(10.0, float(st.session_state.saldo))))
             with c2:
-                if st.button("🟢 SIMULAR COMPRA", use_container_width=True) and monto <= st.session_state.saldo:
+                if st.button("🟢  COMPRA", use_container_width=True) and monto <= st.session_state.saldo:
                     st.session_state.saldo -= monto
                     st.session_state.posiciones.append({"activo": nombre_activo, "simbolo": simbolo, "tipo": "COMPRA", "monto": monto, "entrada": precio})
                     st.rerun()
             with c3:
-                if st.button("🔴 SIMULAR VENTA", use_container_width=True) and monto <= st.session_state.saldo:
+                if st.button("🔴  VENTA", use_container_width=True) and monto <= st.session_state.saldo:
                     st.session_state.saldo -= monto
                     st.session_state.posiciones.append({"activo": nombre_activo, "simbolo": simbolo, "tipo": "VENTA", "monto": monto, "entrada": precio})
                     st.rerun()
@@ -114,28 +114,27 @@ else:
                 st.success("Guardado correctamente.")
 
     elif seccion == "💳 Depositos":
-        st.title("💳 Depósitos (Simulador Educativo)")
-        st.info("⚠️ Modo de prueba: No envíes dinero ni criptomonedas reales.")
+        st.title("💳 Depósitos")
         met = st.selectbox("Metodo:", ["USDT (Red TRC20)", "PayPal"])
         if met == "USDT (Red TRC20)":
-            st.write("Billetera USDT (TRC20) de prueba:")
-            st.code("T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb")
+            st.write("Billetera USDT TX4xMJotehhq5rzRvyJDA2gksAgdSgQcE3 (TRC20):")
+            st.code("")
             m_dep = st.number_input("Monto virtual USDT:", min_value=10.0, max_value=50000.0, value=1000.0)
-            if st.button("Simular Deposito USDT"):
+            if st.button("Deposito USDT"):
                 st.session_state.saldo += m_dep
                 st.session_state.historial.append(f"Deposito USDT: +${m_dep:,.2f}")
                 st.rerun()
         else:
-            st.write("Cuenta PayPal de prueba:")
+            st.write("Cuenta PayPal:")
             st.code("pagos-demo@axxo-trading.com")
             m_pp = st.number_input("Monto virtual USD:", min_value=10.0, max_value=50000.0, value=500.0)
-            if st.button("Simular Deposito PayPal"):
+            if st.button("Deposito PayPal"):
                 st.session_state.saldo += m_pp
                 st.session_state.historial.append(f"Deposito PayPal: +${m_pp:,.2f}")
                 st.rerun()
 
     elif seccion == "💸 Retiros":
-        st.title("💸 Retiros (Simulador Educativo)")
+        st.title("💸 Retiros")
         st.write(f"Saldo disponible: **${st.session_state.saldo:,.2f} USD**")
         m_ret = st.selectbox("Metodo:", ["USDT (TRC20)", "PayPal"])
         dest = st.text_input("Tu billetera USDT o correo PayPal:")
@@ -152,5 +151,5 @@ else:
 
     elif seccion == "⚖️ Apartado Legal":
         st.title("⚖️ Apartado Legal y Advertencia de Riesgo")
-        st.warning("⚠️ **OPERAR CON CFD CONLLEVA UN ALTO RIESGO FINANCIERO, NO OPERE SINO ESTA SEGURO.**")
+        st.warning("⚠️ **"Operar con Contratos por Diferencia (CFD) conlleva un riesgo sustancial debido a la naturaleza volatil de estos instrumentos, que puede dar lugar a pérdidas significativas. Como producto apalancado, los CFD pueden provocar la dismunucion de su capital, ya que el apalancamiento amplifica tanto los beneficios como las pérdidas. Además, al operar con CFD, usted no posee ni obtiene ningún derecho sobre los activos subyacentes. La negociación de CFD no es adecuada para todo el mundo. Las rentabilidades pasadas podran no considerarse un indicador de resultados futuros, y no puede garantizarse ninguna afirmación futura. Usted debe comprender plenamente los riesgos que implica.Axxo Trading Ltd da por entendido descargo de responsabilidad, sugerencias u opiniones sobre la compra, retención o venta de productos financieros.  )
         
