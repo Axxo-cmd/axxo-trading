@@ -3,9 +3,7 @@ import yfinance as yf
 import plotly.graph_objects as go
 from supabase import create_client
 
-# Conexion a Supabase
 URL_SUPABASE = "https://" + "aojypwzpjtshneuufavf" + ".supabase.co"
-
 KEY_SUPABASE = "sb_publishable_8aFGiCOCuwKgUK1rn3OMlQ_2bB3mWFW"
 supabase = create_client(URL_SUPABASE, KEY_SUPABASE)
 
@@ -13,14 +11,19 @@ st.set_page_config(layout="wide", page_title="Axxo Trading")
 
 if "usuario" not in st.session_state:
     st.session_state.usuario = None
+if "saldo" not in st.session_state:
+    st.session_state.saldo = 10000.0
+if "posiciones" not in st.session_state:
+    st.session_state.posiciones = []
+if "historial" not in st.session_state:
+    st.session_state.historial = []
+if "perfil" not in st.session_state:
+    st.session_state.perfil = {"nombre": "", "telefono": "", "pais": "Colombia"}
 
-# --- PANTALLA DE REGISTRO E INICIO DE SESION ---
 if st.session_state.usuario is None:
     st.title("🔐 Bienvenido a Axxo Trading")
-    st.write("Crea tu cuenta gratis o inicia sesion para acceder a los graficos en vivo.")
-    
+    st.write("Plataforma educativa. Crea tu cuenta gratis para analizar mercados y practicar.")
     tab1, tab2 = st.tabs(["Iniciar Sesion", "Registrarse"])
-    
     with tab1:
         email = st.text_input("Correo electronico", key="l_email")
         password = st.text_input("Contrasena", type="password", key="l_pass")
@@ -31,64 +34,123 @@ if st.session_state.usuario is None:
                 st.rerun()
             except Exception:
                 st.error("Correo o contrasena incorrectos.")
-
     with tab2:
         new_email = st.text_input("Tu correo electronico", key="r_email")
         new_pass = st.text_input("Contrasena (minimo 6 caracteres)", type="password", key="r_pass")
+        acepto = st.checkbox("Acepto los Terminos Legales y entiendo que es un simulador educativo.")
         if st.button("Crear Cuenta"):
-            try:
-                supabase.auth.sign_up({"email": new_email, "password": new_pass})
-                st.success("Cuenta creada! Revisa tu correo para confirmarla o inicia sesion.")
-            except Exception as e:
-                st.error(f"No se pudo registrar: {e}")
-
-# --- PLATAFORMA PRIVADA PARA USUARIOS REGISTRADOS ---
+            if not acepto:
+                st.warning("Marca la casilla legal para continuar.")
+            else:
+                try:
+                    supabase.auth.sign_up({"email": new_email, "password": new_pass})
+                    st.success("Cuenta creada! Ya puedes iniciar sesion.")
+                except Exception as e:
+                    st.error(f"Error: {e}")
 else:
-    st.sidebar.write(f"👤 Usuario: **{st.session_state.usuario.email}**")
+    st.sidebar.write(f"👤 **{st.session_state.usuario.email}**")
+    st.sidebar.metric("💰 Saldo Virtual", f"${st.session_state.saldo:,.2f} USD")
+    seccion = st.sidebar.radio("Menu:", ["📈 Mercados", "👤 Informacion Personal", "💳 Depositos", "💸 Retiros", "⚖️ Apartado Legal"])
+    st.sidebar.divider()
     if st.sidebar.button("Cerrar Sesion"):
         supabase.auth.sign_out()
         st.session_state.usuario = None
         st.rerun()
 
-    st.title("📈 Axxo Trading: Materias Primas y Acciones")
-    mercado = st.sidebar.radio("Selecciona el mercado:", ["Materias Primas", "Acciones"])
+    if seccion == "📈 Mercados":
+        st.title("📈 Axxo Trading: Análisis y Simulación")
+        mercado = st.sidebar.radio("Mercado:", ["Materias Primas", "Acciones"])
+        materias = {"Oro": "GC=F", "Plata": "SI=F", "Petroleo WTI": "CL=F", "Gas Natural": "NG=F", "Cafe": "KC=F"}
+        acciones = {"Apple": "AAPL", "Microsoft": "MSFT", "NVIDIA": "NVDA", "Tesla": "TSLA", "Ecopetrol": "EC", "Bancolombia": "CIB"}
+        if mercado == "Materias Primas":
+            nombre_activo = st.sidebar.selectbox("Materia Prima:", list(materias.keys()))
+            simbolo = materias[nombre_activo]
+        else:
+            nombre_activo = st.sidebar.selectbox("Accion:", list(acciones.keys()))
+            simbolo = acciones[nombre_activo]
+        periodo = st.sidebar.selectbox("Periodo:", ["1mo", "3mo", "6mo", "1y"], index=2)
+        datos = yf.download(simbolo, period=periodo, interval="1d")
+        if hasattr(datos.columns, 'levels'):
+            datos.columns = datos.columns.get_level_values(0)
+        if not datos.empty:
+            precio = float(datos['Close'].iloc[-1])
+            st.metric(f"Precio Informativo ({nombre_activo})", f"${precio:,.2f}")
+            fig = go.Figure(data=[go.Candlestick(x=datos.index, open=datos['Open'], high=datos['High'], low=datos['Low'], close=datos['Close'])])
+            fig.update_layout(xaxis_rangeslider_visible=False, template="plotly_dark", height=450)
+            st.plotly_chart(fig, use_container_width=True)
+            c1, c2, c3 = st.columns([2, 1, 1])
+            with c1:
+                monto = st.number_input("Monto virtual (USD):", min_value=10.0, max_value=max(10.0, float(st.session_state.saldo)), value=min(500.0, max(10.0, float(st.session_state.saldo))))
+            with c2:
+                if st.button("🟢 SIMULAR COMPRA", use_container_width=True) and monto <= st.session_state.saldo:
+                    st.session_state.saldo -= monto
+                    st.session_state.posiciones.append({"activo": nombre_activo, "simbolo": simbolo, "tipo": "COMPRA", "monto": monto, "entrada": precio})
+                    st.rerun()
+            with c3:
+                if st.button("🔴 SIMULAR VENTA", use_container_width=True) and monto <= st.session_state.saldo:
+                    st.session_state.saldo -= monto
+                    st.session_state.posiciones.append({"activo": nombre_activo, "simbolo": simbolo, "tipo": "VENTA", "monto": monto, "entrada": precio})
+                    st.rerun()
+            for i, pos in enumerate(st.session_state.posiciones):
+                p_ref = precio if pos['simbolo'] == simbolo else pos['entrada']
+                pct = ((p_ref - pos['entrada']) / pos['entrada']) * (-1 if pos['tipo'] == "VENTA" else 1)
+                gan = pos['monto'] * pct
+                col_a, col_b, col_c = st.columns([3, 2, 1])
+                col_a.write(f"**{pos['tipo']}** {pos['activo']} (Entrada: ${pos['entrada']:,.2f})")
+                col_b.write(f"Resultado: **${gan:+,.2f} USD**")
+                if col_c.button("Cerrar", key=f"c_{i}"):
+                    st.session_state.saldo += pos['monto'] + gan
+                    st.session_state.posiciones.pop(i)
+                    st.rerun()
+    elif seccion == "👤 Informacion Personal":
+        st.title("👤 Información Personal")
+        st.write(f"**Correo:** {st.session_state.usuario.email}")
+        with st.form("f_perfil"):
+            nom = st.text_input("Nombre completo:", value=st.session_state.perfil["nombre"])
+            tel = st.text_input("Telefono:", value=st.session_state.perfil["telefono"])
+            pais = st.selectbox("Pais:", ["Colombia", "Mexico", "Argentina", "Espana", "Chile", "Peru", "Otro"])
+            if st.form_submit_button("Guardar Datos"):
+                st.session_state.perfil = {"nombre": nom, "telefono": tel, "pais": pais}
+                st.success("Guardado correctamente.")
 
-    materias_primas = {
-        "Oro (Gold)": "GC=F", "Plata (Silver)": "SI=F", "Petroleo WTI": "CL=F",
-        "Petroleo Brent": "BZ=F", "Gas Natural": "NG=F", "Cobre (Copper)": "HG=F", "Cafe (Coffee)": "KC=F"
-    }
-    acciones = {
-        "Apple (AAPL)": "AAPL", "Microsoft (MSFT)": "MSFT", "NVIDIA (NVDA)": "NVDA",
-        "Tesla (TSLA)": "TSLA", "Ecopetrol ADR (EC)": "EC", "Bancolombia ADR (CIB)": "CIB"
-    }
+    elif seccion == "💳 Depositos":
+        st.title("💳 Depósitos (Simulador Educativo)")
+        st.info("⚠️ Modo de prueba: No envíes dinero ni criptomonedas reales.")
+        met = st.selectbox("Metodo:", ["USDT (Red TRC20)", "PayPal"])
+        if met == "USDT (Red TRC20)":
+            st.write("Billetera USDT (TRC20) de prueba:")
+            st.code("T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb")
+            m_dep = st.number_input("Monto virtual USDT:", min_value=10.0, max_value=50000.0, value=1000.0)
+            if st.button("Simular Deposito USDT"):
+                st.session_state.saldo += m_dep
+                st.session_state.historial.append(f"Deposito USDT: +${m_dep:,.2f}")
+                st.rerun()
+        else:
+            st.write("Cuenta PayPal de prueba:")
+            st.code("pagos-demo@axxo-trading.com")
+            m_pp = st.number_input("Monto virtual USD:", min_value=10.0, max_value=50000.0, value=500.0)
+            if st.button("Simular Deposito PayPal"):
+                st.session_state.saldo += m_pp
+                st.session_state.historial.append(f"Deposito PayPal: +${m_pp:,.2f}")
+                st.rerun()
 
-    if mercado == "Materias Primas":
-        nombre_activo = st.sidebar.selectbox("Elige una Materia Prima:", list(materias_primas.keys()))
-        simbolo = materias_primas[nombre_activo]
-    else:
-        nombre_activo = st.sidebar.selectbox("Elige una Accion:", list(acciones.keys()))
-        simbolo = acciones[nombre_activo]
+    elif seccion == "💸 Retiros":
+        st.title("💸 Retiros (Simulador Educativo)")
+        st.write(f"Saldo disponible: **${st.session_state.saldo:,.2f} USD**")
+        m_ret = st.selectbox("Metodo:", ["USDT (TRC20)", "PayPal"])
+        dest = st.text_input("Tu billetera USDT o correo PayPal:")
+        val_ret = st.number_input("Monto a retirar:", min_value=10.0, max_value=max(10.0, float(st.session_state.saldo)), value=min(100.0, max(10.0, float(st.session_state.saldo))))
+        if st.button("Solicitar Retiro"):
+            if dest.strip() == "":
+                st.error("Ingresa un destino.")
+            elif val_ret <= st.session_state.saldo:
+                st.session_state.saldo -= val_ret
+                st.session_state.historial.append(f"Retiro ({m_ret}): -${val_ret:,.2f} -> {dest}")
+                st.rerun()
+        for h in reversed(st.session_state.historial):
+            st.write(f"• {h}")
 
-    simbolo_manual = st.sidebar.text_input("O escribe otro simbolo manual:", "")
-    if simbolo_manual.strip() != "":
-        simbolo = simbolo_manual.strip().upper()
-        nombre_activo = simbolo
-
-    periodo = st.sidebar.selectbox("Periodo:", ["1mo", "3mo", "6mo", "1y"], index=2)
-    datos = yf.download(simbolo, period=periodo, interval="1d")
-    if hasattr(datos.columns, 'levels'):
-        datos.columns = datos.columns.get_level_values(0)
-
-    if not datos.empty:
-        precio_actual = float(datos['Close'].iloc[-1])
-        precio_anterior = float(datos['Close'].iloc[-2])
-        variacion = precio_actual - precio_anterior
-        porcentaje = (variacion / precio_anterior) * 100
-
-        st.metric(label=f"Precio Actual ({nombre_activo})", value=f"${precio_actual:,.2f}", delta=f"{variacion:,.2f} ({porcentaje:.2f}%)")
-
-        fig = go.Figure(data=[go.Candlestick(
-            x=datos.index, open=datos['Open'], high=datos['High'], low=datos['Low'], close=datos['Close']
-        )])
-        fig.update_layout(title=f"Grafico de Velas - {nombre_activo} ({simbolo})", xaxis_rangeslider_visible=False, template="plotly_dark", height=600)
-        st.plotly_chart(fig, use_container_width=True)
+    elif seccion == "⚖️ Apartado Legal":
+        st.title("⚖️ Apartado Legal y Advertencia de Riesgo")
+        st.warning("⚠️ **OPERAR CON CFD CONLLEVA UN ALTO RIESGO FINANCIERO, NO OPERE SINO ESTA SEGURO.**")
+        
