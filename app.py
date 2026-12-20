@@ -76,6 +76,7 @@ else:
             "Ecopetrol (EC)": ("NYSE:EC", "EC"),
             "Bancolombia (CIB)": ("NYSE:CIB", "CIB")
         }
+tv_script = "https://s3." + "https://tradingview.com"
 
         if mercado == "Materias Primas":
             nombre_activo = st.sidebar.selectbox("Materia Prima:", list(materias.keys()))
