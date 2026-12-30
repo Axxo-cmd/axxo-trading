@@ -180,7 +180,7 @@ else:
         met = st.selectbox("Metodo:", ["USDT (Red TRC20)", "PayPal"])
         if "USDT" in met:
             st.write("Billetera USDT (TRC20):")
-            st.code("SOLICITAR DIRECCION USDT TR20")
+            st.code("")
             m_dep = st.number_input("Monto USDT:", min_value=10.0, max_value=50000.0, value=1000.0)
             if st.button("Registrar Deposito USDT"):
                 st.session_state.saldo += m_dep
