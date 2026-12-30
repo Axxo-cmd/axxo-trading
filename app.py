@@ -3,7 +3,8 @@ import yfinance as yf
 import plotly.graph_objects as go
 from supabase import create_client
 
-supabase = create_client("https://supabase.co", "sb_publishable_8aFGiCOCuwKgUK1rn3OMlQ_2bB3mWFW")
+URL_SUPA = "https://" + "aojypwzpjtshneuufavf" + ".supabase.co"
+supabase = create_client(URL_SUPA, "sb_publishable_8aFGiCOCuwKgUK1rn3OMlQ_2bB3mWFW")
 st.set_page_config(layout="wide", page_title="Axxo Trading")
 st.markdown("<style>[data-testid='manage-app-button'], .stDeployButton, #MainMenu {display: none !important;} footer {visibility: hidden !important;}</style>", unsafe_allow_html=True)
 
@@ -27,7 +28,7 @@ def obtener_velas(simbolo):
 if st.session_state.usuario is None:
     col1, col2 = st.columns([1.2, 1])
     with col1:
-        st.title("🔐 Bienvenido a AXXO Trading")
+        st.title("🔐 Bienvenido a Axxo Trading")
         st.subheader("Opera con seguridad en los mercados financieros globales.")
         st.caption("⚠️ **Descargo de responsabilidad:** Operar con CFD puede llevar a la pérdida significativa de fondos. Opere con responsabilidad.")
         st.divider()
@@ -55,10 +56,27 @@ if st.session_state.usuario is None:
                     except Exception as e:
                         st.error(f"Error: {e}")
     with col2:
-        try:
-            st.image("portada.jpg", caption="Axxo Trading — Tecnología Algorítmica Global", use_container_width=True)
-        except Exception:
-            st.info("💻 **Axxo Trading:** Sube el archivo `portada.jpg` a tu repositorio en GitHub para mostrar tu imagen aquí.")
+        st.markdown("""
+        <div style="background:linear-gradient(145deg,#111827,#0b0f19);border:1px solid #1f2937;border-radius:16px;padding:20px;text-align:center;margin-top:20px;">
+        <svg viewBox="0 0 400 260" width="100%" xmlns="http://w3.org">
+          <rect x="70" y="30" width="260" height="145" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="3"/>
+          <rect x="82" y="42" width="236" height="120" rx="4" fill="#0f172a"/>
+          <line x1="115" y1="70" x2="115" y2="140" stroke="#22c55e" stroke-width="2"/><rect x="109" y="85" width="12" height="40" fill="#22c55e"/>
+          <line x1="145" y1="60" x2="145" y2="130" stroke="#ef4444" stroke-width="2"/><rect x="139" y="75" width="12" height="35" fill="#ef4444"/>
+          <line x1="175" y1="55" x2="175" y2="125" stroke="#22c55e" stroke-width="2"/><rect x="169" y="65" width="12" height="45" fill="#22c55e"/>
+          <line x1="205" y1="50" x2="205" y2="115" stroke="#22c55e" stroke-width="2"/><rect x="199" y="58" width="12" height="42" fill="#22c55e"/>
+          <polyline points="115,105 145,92 175,85 205,70 285,55" fill="none" stroke="#38bdf8" stroke-width="2.5"/>
+          <rect x="230" y="75" width="75" height="65" rx="6" fill="#1e293b" stroke="#334155"/>
+          <text x="240" y="96" fill="#38bdf8" font-size="11" font-family="sans-serif" font-weight="bold">AXXO AI</text>
+          <text x="240" y="114" fill="#22c55e" font-size="11" font-family="sans-serif">CICLO 48H</text>
+          <text x="240" y="130" fill="#94a3b8" font-size="10" font-family="sans-serif">ACTIVO</text>
+          <rect x="45" y="175" width="310" height="10" rx="5" fill="#475569"/>
+          <circle cx="200" cy="145" r="24" fill="#cbd5e1"/>
+          <path d="M150,245 C150,195 250,195 250,245 Z" fill="#334155"/>
+        </svg>
+        <p style="color:#9ca3af;font-size:13px;margin-top:10px;"><b>Axxo Trading</b> — Ejecución Algorítmica y Análisis en Mercados Globales</p>
+        </div>
+        """, unsafe_allow_html=True)
 else:
     st.sidebar.write(f"👤 **{st.session_state.usuario.email}**")
     st.sidebar.metric("💰 Saldo Disponible", f"${st.session_state.saldo:,.2f} USD")
@@ -128,32 +146,3 @@ else:
             pais = st.selectbox("Pais:", ["Colombia", "Mexico", "Argentina", "Espana", "Chile", "Peru", "Otro"])
             if st.form_submit_button("Guardar Datos"):
                 st.session_state.perfil = {"nombre": nom, "telefono": tel, "pais": pais}
-                st.success("Guardado correctamente.")
-
-    elif sec == "💳 Depositos":
-        st.title("💳 Depósitos")
-        met = st.selectbox("Metodo:", ["USDT (Red TRC20)", "PayPal"])
-        st.write("Billetera USDT (TRC20):" if "USDT" in met else "Cuenta PayPal:")
-        st.code("T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb" if "USDT" in met else "pagos@axxo-trading.com")
-        m_dep = st.number_input("Monto (USD):", min_value=10.0, max_value=50000.0, value=1000.0)
-        if st.button("Registrar Deposito"):
-            st.session_state.saldo += m_dep
-            st.session_state.historial.append(f"Deposito ({met}): +${m_dep:,.2f}")
-            st.rerun()
-
-    elif sec == "💸 Retiros":
-        st.title("💸 Retiros en USDT (TRC20) y PayPal")
-        st.write(f"Saldo disponible para retiro: **${st.session_state.saldo:,.2f} USD**")
-        m_ret = st.selectbox("Selecciona el método de retiro:", ["USDT (Red TRC20)", "PayPal"])
-        dest = st.text_input("Ingresa tu dirección de billetera USDT (Red TRC20):" if "USDT" in m_ret else "Ingresa tu correo electrónico de PayPal:")
-        val_ret = st.number_input("Monto a retirar (USD):", min_value=10.0, max_value=max(10.0, float(st.session_state.saldo)), value=min(100.0, max(10.0, float(st.session_state.saldo))))
-        if st.button("Solicitar Retiro"):
-            if dest.strip() == "":
-                st.error("Por favor ingresa tu billetera USDT TRC20 o tu correo de PayPal.")
-            elif val_ret <= st.session_state.saldo:
-                st.session_state.saldo -= val_ret
-                st.session_state.historial.append(f"Retiro ({m_ret}): -${val_ret:,.2f} -> {dest}")
-                st.rerun()
-        for h in reversed(st.session_state.historial):
-            st.write(f"• {h}")
-
