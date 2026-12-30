@@ -7,7 +7,7 @@ URL_SUPABASE = "https://" + "aojypwzpjtshneuufavf" + ".supabase.co"
 KEY_SUPABASE = "sb_publishable_8aFGiCOCuwKgUK1rn3OMlQ_2bB3mWFW"
 supabase = create_client(URL_SUPABASE, KEY_SUPABASE)
 
-st.set_page_config(layout="wide", page_title="AXXO TRADING")
+st.set_page_config(layout="wide", page_title="Axxo Trading")
 
 if "usuario" not in st.session_state:
     st.session_state.usuario = None
@@ -34,35 +34,39 @@ def obtener_velas_en_vivo(simbolo):
         return None
 
 if st.session_state.usuario is None:
-    st.title("🔐 Bienvenido a Axxo Trading")
-    st.subheader("Opera con seguridad en los mercados financieros globales.")
-    st.caption("⚠️ **Descargo de responsabilidad:** Operar con CFD puede llevar a la pérdida significativa de fondos. Opere con responsabilidad.")
-    st.divider()
-    
-    tab1, tab2 = st.tabs(["Iniciar Sesion", "Registrarse"])
-    with tab1:
-        email = st.text_input("Correo electronico", key="l_email")
-        password = st.text_input("Contrasena", type="password", key="l_pass")
-        if st.button("Entrar"):
-            try:
-                res = supabase.auth.sign_in_with_password({"email": email, "password": password})
-                st.session_state.usuario = res.user
-                st.rerun()
-            except Exception:
-                st.error("Correo o contrasena incorrectos.")
-    with tab2:
-        new_email = st.text_input("Tu correo electronico", key="r_email")
-        new_pass = st.text_input("Contrasena (minimo 6 caracteres)", type="password", key="r_pass")
-        acepto = st.checkbox("Acepto los Terminos Legales, el Descargo de Responsabilidad y las advertencias de riesgo conforme a los estandares de IOSCO.")
-        if st.button("Crear Cuenta"):
-            if not acepto:
-                st.warning("Marca la casilla legal para continuar.")
-            else:
+    col_izq, col_der = st.columns([1.2, 1])
+    with col_izq:
+        st.title("🔐 Bienvenido a Axxo Trading")
+        st.subheader("Opera con seguridad en los mercados financieros globales.")
+        st.caption("⚠️ **Descargo de responsabilidad:** Operar con CFD puede llevar a la pérdida significativa de fondos. Opere con responsabilidad.")
+        st.divider()
+        
+        tab1, tab2 = st.tabs(["Iniciar Sesion", "Registrarse"])
+        with tab1:
+            email = st.text_input("Correo electronico", key="l_email")
+            password = st.text_input("Contrasena", type="password", key="l_pass")
+            if st.button("Entrar"):
                 try:
-                    supabase.auth.sign_up({"email": new_email, "password": new_pass})
-                    st.success("Cuenta creada! Ya puedes iniciar sesion.")
-                except Exception as e:
-                    st.error(f"Error: {e}")
+                    res = supabase.auth.sign_in_with_password({"email": email, "password": password})
+                    st.session_state.usuario = res.user
+                    st.rerun()
+                except Exception:
+                    st.error("Correo o contrasena incorrectos.")
+        with tab2:
+            new_email = st.text_input("Tu correo electronico", key="r_email")
+            new_pass = st.text_input("Contrasena (minimo 6 caracteres)", type="password", key="r_pass")
+            acepto = st.checkbox("Acepto los Terminos Legales, Politicas AML/KYC y advertencias de riesgo conforme a IOSCO.")
+            if st.button("Crear Cuenta"):
+                if not acepto:
+                    st.warning("Marca la casilla legal para continuar.")
+                else:
+                    try:
+                        supabase.auth.sign_up({"email": new_email, "password": new_pass})
+                        st.success("Cuenta creada! Ya puedes iniciar sesion.")
+                    except Exception as e:
+                        st.error(f"Error: {e}")
+    with col_der:
+        st.image("https://unsplash.com", caption="Axxo Trading — Tecnología Algorítmica y Ejecución en Mercados Globales", use_container_width=True)
 else:
     st.sidebar.write(f"👤 **{st.session_state.usuario.email}**")
     st.sidebar.metric("💰 Saldo Disponible", f"${st.session_state.saldo:,.2f} USD")
@@ -176,15 +180,7 @@ else:
         met = st.selectbox("Metodo:", ["USDT (Red TRC20)", "PayPal"])
         if "USDT" in met:
             st.write("Billetera USDT (TRC20):")
-            st.code("SOLICITAR DIRECCION TRC20 TRX")
+            st.code("SOLICITAR DIRECCION USDT TR20")
             m_dep = st.number_input("Monto USDT:", min_value=10.0, max_value=50000.0, value=1000.0)
             if st.button("Registrar Deposito USDT"):
                 st.session_state.saldo += m_dep
-                st.session_state.historial.append(f"Deposito USDT: +${m_dep:,.2f}")
-                st.rerun()
-        else:
-            st.write("Cuenta PayPal:")
-            st.code("SOLICITAR DIRECCION PAYPAL")
-            m_pp = st.number_input("Monto USD:", min_value=10.0, max_value=50000.0, value=500.0)
-            if st.button("Registrar Deposito PayPal"):
-                st.session_state.saldo += m_pp
