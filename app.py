@@ -1,6 +1,6 @@
 import streamlit as st
+import streamlit.components.v1 as components
 import yfinance as yf
-import plotly.graph_objects as go
 from supabase import create_client
 
 URL_SUPABASE = "https://" + "aojypwzpjtshneuufavf" + ".supabase.co"
@@ -20,19 +20,24 @@ if "historial" not in st.session_state:
 if "perfil" not in st.session_state:
     st.session_state.perfil = {"nombre": "", "telefono": "", "pais": "Colombia"}
 
-@st.cache_data(ttl=300)
-def cargar_datos(simbolo, periodo):
+@st.cache_data(ttl=60)
+def cargar_precio_actual(simbolo):
     try:
-        datos = yf.download(simbolo, period=periodo, interval="1d", progress=False)
+        datos = yf.download(simbolo, period="5d", interval="1d", progress=False)
         if hasattr(datos.columns, 'levels'):
             datos.columns = datos.columns.get_level_values(0)
-        return datos
+        if not datos.empty:
+            return float(datos['Close'].iloc[-1])
+        return None
     except Exception:
         return None
 
 if st.session_state.usuario is None:
     st.title("🔐 Bienvenido a Axxo Trading")
-    st.write("Plataforma educativa e informativa. Crea tu cuenta gratis para analizar mercados y practicar sin dinero real.")
+    st.subheader("Opera con seguridad en los mercados financieros globales.")
+    st.caption("⚠️ **Descargo de responsabilidad:** Operar con CFD puede llevar a la pérdida significativa de fondos. Opere con responsabilidad.")
+    st.divider()
+    
     tab1, tab2 = st.tabs(["Iniciar Sesion", "Registrarse"])
     with tab1:
         email = st.text_input("Correo electronico", key="l_email")
@@ -47,7 +52,7 @@ if st.session_state.usuario is None:
     with tab2:
         new_email = st.text_input("Tu correo electronico", key="r_email")
         new_pass = st.text_input("Contrasena (minimo 6 caracteres)", type="password", key="r_pass")
-        acepto = st.checkbox("Acepto los Terminos Legales y entiendo que es un simulador educativo.")
+        acepto = st.checkbox("Acepto los Terminos Legales y el Descargo de Responsabilidad.")
         if st.button("Crear Cuenta"):
             if not acepto:
                 st.warning("Marca la casilla legal para continuar.")
@@ -59,7 +64,7 @@ if st.session_state.usuario is None:
                     st.error(f"Error: {e}")
 else:
     st.sidebar.write(f"👤 **{st.session_state.usuario.email}**")
-    st.sidebar.metric("💰 Saldo Virtual (Demo)", f"${st.session_state.saldo:,.2f} USD")
+    st.sidebar.metric("💰 Saldo Disponible", f"${st.session_state.saldo:,.2f} USD")
     seccion = st.sidebar.radio("Menu:", ["📈 Mercados", "👤 Informacion Personal", "💳 Depositos", "💸 Retiros", "⚖️ Apartado Legal"])
     st.sidebar.divider()
     if st.sidebar.button("Cerrar Sesion"):
@@ -68,53 +73,89 @@ else:
         st.rerun()
 
     if seccion == "📈 Mercados":
-        st.title("📈 Axxo Trading: Análisis y Simulación")
+        st.title("📈 Axxo Trading: Mercados en Vivo")
         mercado = st.sidebar.radio("Mercado:", ["Materias Primas", "Acciones"])
-        materias = {"Oro": "GC=F", "Plata": "SI=F", "Petroleo WTI": "CL=F", "Gas Natural": "NG=F", "Cafe": "KC=F"}
-        acciones = {"Apple": "AAPL", "Microsoft": "MSFT", "NVIDIA": "NVDA", "Tesla": "TSLA", "Ecopetrol": "EC", "Bancolombia": "CIB"}
+        
+        materias = {
+            "Oro": ("GC=F", "OANDA:XAUUSD"),
+            "Plata": ("SI=F", "OANDA:XAGUSD"),
+            "Petroleo WTI": ("CL=F", "TVC:USOIL"),
+            "Gas Natural": ("NG=F", "TVC:NATURALGAS"),
+            "Cafe": ("KC=F", "ICEUS:KC1!")
+        }
+        acciones = {
+            "Apple": ("AAPL", "NASDAQ:AAPL"),
+            "Microsoft": ("MSFT", "NASDAQ:MSFT"),
+            "NVIDIA": ("NVDA", "NASDAQ:NVDA"),
+            "Tesla": ("TSLA", "NASDAQ:TSLA"),
+            "Ecopetrol": ("EC", "NYSE:EC"),
+            "Bancolombia": ("CIB", "NYSE:CIB")
+        }
+        
         if mercado == "Materias Primas":
             nombre_activo = st.sidebar.selectbox("Materia Prima:", list(materias.keys()))
-            simbolo = materias[nombre_activo]
+            simbolo_yf, simbolo_tv = materias[nombre_activo]
         else:
             nombre_activo = st.sidebar.selectbox("Accion:", list(acciones.keys()))
-            simbolo = acciones[nombre_activo]
-        periodo = st.sidebar.selectbox("Periodo:", ["1mo", "3mo", "6mo", "1y"], index=2)
-        datos = cargar_datos(simbolo, periodo)
-        if datos is not None and not datos.empty:
-            precio = float(datos['Close'].iloc[-1])
-            st.metric(f"Precio Informativo ({nombre_activo})", f"${precio:,.2f}")
-            fig = go.Figure(data=[go.Candlestick(x=datos.index, open=datos['Open'], high=datos['High'], low=datos['Low'], close=datos['Close'])])
-            fig.update_layout(xaxis_rangeslider_visible=False, template="plotly_dark", height=450)
-            st.plotly_chart(fig, use_container_width=True)
-            
-            st.subheader("⚡ Operar en Modo Simulación (Sin dinero real)")
+            simbolo_yf, simbolo_tv = acciones[nombre_activo]
+
+        # Grafico en vivo de TradingView
+        html_tradingview = f"""
+        <div class="tradingview-widget-container">
+          <div id="tradingview_chart"></div>
+          <script type="text/javascript" src="https://tradingview.com"></script>
+          <script type="text/javascript">
+          new TradingView.widget({{
+            "width": "100%",
+            "height": 480,
+            "symbol": "{simbolo_tv}",
+            "interval": "15",
+            "timezone": "America/Bogota",
+            "theme": "dark",
+            "style": "1",
+            "locale": "es",
+            "toolbar_bg": "#f1f3f6",
+            "enable_publishing": false,
+            "allow_symbol_change": true,
+            "container_id": "tradingview_chart"
+          }});
+          </script>
+        </div>
+        """
+        components.html(html_tradingview, height=490)
+
+        # Panel de ejecucion de ordenes
+        precio = cargar_precio_actual(simbolo_yf)
+        if precio is not None:
+            st.metric(f"Precio Actual ({nombre_activo})", f"${precio:,.2f}")
+            st.subheader("⚡ Ejecutar Orden")
             c1, c2, c3 = st.columns([2, 1, 1])
             with c1:
-                monto = st.number_input("Monto virtual (USD):", min_value=10.0, max_value=max(10.0, float(st.session_state.saldo)), value=min(500.0, max(10.0, float(st.session_state.saldo))))
+                monto = st.number_input("Monto (USD):", min_value=10.0, max_value=max(10.0, float(st.session_state.saldo)), value=min(500.0, max(10.0, float(st.session_state.saldo))))
             with c2:
                 st.write("")
                 st.write("")
                 if st.button("🟢 COMPRAR", use_container_width=True) and monto <= st.session_state.saldo:
                     st.session_state.saldo -= monto
-                    st.session_state.posiciones.append({"activo": nombre_activo, "simbolo": simbolo, "tipo": "COMPRA", "monto": monto, "entrada": precio})
+                    st.session_state.posiciones.append({"activo": nombre_activo, "simbolo": simbolo_yf, "tipo": "COMPRA", "monto": monto, "entrada": precio})
                     st.rerun()
             with c3:
                 st.write("")
                 st.write("")
                 if st.button("🔴 VENDER", use_container_width=True) and monto <= st.session_state.saldo:
                     st.session_state.saldo -= monto
-                    st.session_state.posiciones.append({"activo": nombre_activo, "simbolo": simbolo, "tipo": "VENTA", "monto": monto, "entrada": precio})
+                    st.session_state.posiciones.append({"activo": nombre_activo, "simbolo": simbolo_yf, "tipo": "VENTA", "monto": monto, "entrada": precio})
                     st.rerun()
 
             if st.session_state.posiciones:
                 st.subheader("📊 Posiciones Abiertas")
                 for i, pos in enumerate(st.session_state.posiciones):
-                    p_ref = precio if pos['simbolo'] == simbolo else pos['entrada']
+                    p_ref = precio if pos['simbolo'] == simbolo_yf else pos['entrada']
                     pct = ((p_ref - pos['entrada']) / pos['entrada']) * (-1 if pos['tipo'] == "VENTA" else 1)
                     gan = pos['monto'] * pct
                     col_a, col_b, col_c = st.columns([3, 2, 1])
                     col_a.write(f"**{pos['tipo']}** {pos['activo']} (Entrada: ${pos['entrada']:,.2f})")
-                    col_b.write(f"Resultado Virtual: **${gan:+,.2f} USD**")
+                    col_b.write(f"Resultado: **${gan:+,.2f} USD**")
                     if col_c.button("Cerrar", key=f"c_{i}"):
                         st.session_state.saldo += pos['monto'] + gan
                         st.session_state.posiciones.pop(i)
@@ -132,29 +173,28 @@ else:
                 st.success("Guardado correctamente.")
 
     elif seccion == "💳 Depositos":
-        st.title("💳 Depósitos (Entorno Simulado)")
-        st.info("⚠️ Aviso: Modo educativo de pruebas. No envíes dinero ni criptomonedas reales.")
-        met = st.selectbox("Metodo:", ["USDT (Red TRC20 - Prueba)", "PayPal (Sandbox)"])
+        st.title("💳 Depósitos")
+        met = st.selectbox("Metodo:", ["USDT (Red TRC20)", "PayPal"])
         if "USDT" in met:
-            st.write("Billetera USDT (TRC20) de prueba:")
+            st.write("Billetera USDT (TRC20):")
             st.code("T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb")
-            m_dep = st.number_input("Monto virtual USDT:", min_value=10.0, max_value=50000.0, value=1000.0)
-            if st.button("Simular Deposito USDT"):
+            m_dep = st.number_input("Monto USDT:", min_value=10.0, max_value=50000.0, value=1000.0)
+            if st.button("Registrar Deposito USDT"):
                 st.session_state.saldo += m_dep
-                st.session_state.historial.append(f"Deposito Virtual USDT: +${m_dep:,.2f}")
+                st.session_state.historial.append(f"Deposito USDT: +${m_dep:,.2f}")
                 st.rerun()
         else:
-            st.write("Cuenta PayPal de prueba:")
-            st.code("pagos-demo@axxo-trading.com")
-            m_pp = st.number_input("Monto virtual USD:", min_value=10.0, max_value=50000.0, value=500.0)
-            if st.button("Simular Deposito PayPal"):
+            st.write("Cuenta PayPal:")
+            st.code("pagos@axxo-trading.com")
+            m_pp = st.number_input("Monto USD:", min_value=10.0, max_value=50000.0, value=500.0)
+            if st.button("Registrar Deposito PayPal"):
                 st.session_state.saldo += m_pp
-                st.session_state.historial.append(f"Deposito Virtual PayPal: +${m_pp:,.2f}")
+                st.session_state.historial.append(f"Deposito PayPal: +${m_pp:,.2f}")
                 st.rerun()
 
     elif seccion == "💸 Retiros":
         st.title("💸 Retiros")
-        st.write(f"Saldo virtual disponible: **${st.session_state.saldo:,.2f} USD**")
+        st.write(f"Saldo disponible: **${st.session_state.saldo:,.2f} USD**")
         m_ret = st.selectbox("Metodo:", ["USDT (TRC20)", "PayPal"])
         dest = st.text_input("Tu billetera USDT o correo PayPal:")
         val_ret = st.number_input("Monto a retirar:", min_value=10.0, max_value=max(10.0, float(st.session_state.saldo)), value=min(100.0, max(10.0, float(st.session_state.saldo))))
@@ -165,10 +205,3 @@ else:
                 st.session_state.saldo -= val_ret
                 st.session_state.historial.append(f"Retiro ({m_ret}): -${val_ret:,.2f} -> {dest}")
                 st.rerun()
-        for h in reversed(st.session_state.historial):
-            st.write(f"• {h}")
-
-    elif seccion == "⚖️ Apartado Legal":
-        st.title("⚖️ Apartado Legal y Advertencia de Riesgo")
-        st.warning("⚠️ Operar con Contratos por Diferencia (CFD) conlleva un riesgo sustancial debido a la naturaleza volátil de estos instrumentos, que puede dar lugar a pérdidas significativas. Como producto apalancado, los CFD pueden provocar la disminución de su capital, ya que el apalancamiento amplifica tanto los beneficios como las pérdidas. Además, al operar con CFD, usted no posee ni obtiene ningún derecho sobre los activos subyacentes. La negociación de CFD no es adecuada para todo el mundo. Las rentabilidades pasadas podrán no considerarse un indicador de resultados futuros, y no puede garantizarse ninguna afirmación futura. Usted debe comprender plenamente los riesgos que implica. Axxo Trading da por entendido este descargo de responsabilidad y no emite sugerencias u opiniones sobre la compra, retención o venta de productos financieros.")
-
