@@ -65,7 +65,8 @@ if st.session_state.usuario is None:
                         st.success("Cuenta creada! Ya puedes iniciar sesion.")
                     except Exception as e:
                         st.error(f"Error: {e}")
-    with col_der:
+            st.image("https://pexels.com", caption="Axxo Trading — Tecnología Algorítmica y Ejecución en Mercados Globales", use_container_width=True)
+
         st.image("https://unsplash.com", caption="Axxo Trading — Tecnología Algorítmica y Ejecución en Mercados Globales", use_container_width=True)
 else:
     st.sidebar.write(f"👤 **{st.session_state.usuario.email}**")
