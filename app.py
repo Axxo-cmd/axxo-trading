@@ -99,35 +99,35 @@ else:
             nombre_activo = st.sidebar.selectbox("Accion:", list(acciones.keys()))
             simbolo_yf, simbolo_tv = acciones[nombre_activo]
 
-        # Grafico en vivo de TradingView
+        # Grafico en vivo de TradingView con velas japonesas y precio en tiempo real
         html_tradingview = f"""
-        <div class="tradingview-widget-container">
-          <div id="tradingview_chart"></div>
-          <script type="text/javascript" src="https://tradingview.com"></script>
-          <script type="text/javascript">
-          new TradingView.widget({{
-            "width": "100%",
-            "height": 480,
+        <div class="tradingview-widget-container" style="height:550px;width:100%">
+          <div class="tradingview-widget-container__widget" style="height:calc(100% - 32px);width:100%"></div>
+          <script type="text/javascript" src="https://tradingview.com" async>
+          {{
+            "autosize": true,
             "symbol": "{simbolo_tv}",
-            "interval": "15",
+            "interval": "1",
             "timezone": "America/Bogota",
             "theme": "dark",
             "style": "1",
             "locale": "es",
-            "toolbar_bg": "#f1f3f6",
             "enable_publishing": false,
             "allow_symbol_change": true,
-            "container_id": "tradingview_chart"
-          }});
+            "hide_top_toolbar": false,
+            "hide_legend": false,
+            "save_image": false,
+            "calendar": false,
+            "support_host": "https://tradingview.com"
+          }}
           </script>
         </div>
         """
-        components.html(html_tradingview, height=490)
+        components.html(html_tradingview, height=560)
 
         # Panel de ejecucion de ordenes
         precio = cargar_precio_actual(simbolo_yf)
         if precio is not None:
-            st.metric(f"Precio Actual ({nombre_activo})", f"${precio:,.2f}")
             st.subheader("⚡ Ejecutar Orden")
             c1, c2, c3 = st.columns([2, 1, 1])
             with c1:
@@ -203,5 +203,3 @@ else:
                 st.error("Ingresa un destino.")
             elif val_ret <= st.session_state.saldo:
                 st.session_state.saldo -= val_ret
-                st.session_state.historial.append(f"Retiro ({m_ret}): -${val_ret:,.2f} -> {dest}")
-                st.rerun()
