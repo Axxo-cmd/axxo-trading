@@ -7,7 +7,7 @@ URL_SUPABASE = "https://" + "aojypwzpjtshneuufavf" + ".supabase.co"
 KEY_SUPABASE = "sb_publishable_8aFGiCOCuwKgUK1rn3OMlQ_2bB3mWFW"
 supabase = create_client(URL_SUPABASE, KEY_SUPABASE)
 
-st.set_page_config(layout="wide", page_title="Axxo Trading")
+st.set_page_config(layout="wide", page_title="AXXO TRADING")
 
 if "usuario" not in st.session_state:
     st.session_state.usuario = None
@@ -176,7 +176,7 @@ else:
         met = st.selectbox("Metodo:", ["USDT (Red TRC20)", "PayPal"])
         if "USDT" in met:
             st.write("Billetera USDT (TRC20):")
-            st.code("T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb")
+            st.code("SOLICITAR DIRECCION TRC20 TRX")
             m_dep = st.number_input("Monto USDT:", min_value=10.0, max_value=50000.0, value=1000.0)
             if st.button("Registrar Deposito USDT"):
                 st.session_state.saldo += m_dep
@@ -184,7 +184,7 @@ else:
                 st.rerun()
         else:
             st.write("Cuenta PayPal:")
-            st.code("pagos@axxo-trading.com")
+            st.code("SOLICITAR DIRECCION PAYPAL")
             m_pp = st.number_input("Monto USD:", min_value=10.0, max_value=50000.0, value=500.0)
             if st.button("Registrar Deposito PayPal"):
                 st.session_state.saldo += m_pp
