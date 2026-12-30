@@ -7,7 +7,18 @@ URL_SUPABASE = "https://" + "aojypwzpjtshneuufavf" + ".supabase.co"
 KEY_SUPABASE = "sb_publishable_8aFGiCOCuwKgUK1rn3OMlQ_2bB3mWFW"
 supabase = create_client(URL_SUPABASE, KEY_SUPABASE)
 
-st.set_page_config(layout="wide", page_title="Axxo Trading")
+st.set_page_config(layout="wide", page_title="Axxo Trading")st.set_page_config(layout="wide", page_title="Axxo Trading")
+
+st.markdown("""
+    <style>
+    [data-testid="manage-app-button"] {display: none !important;}
+    .stDeployButton {display: none !important;}
+    footer {visibility: hidden !important;}
+    #MainMenu {visibility: hidden !important;}
+    </style>
+""", unsafe_allow_html=True)
+
+
 
 if "usuario" not in st.session_state:
     st.session_state.usuario = None
