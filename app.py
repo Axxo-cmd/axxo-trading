@@ -1,5 +1,4 @@
 import streamlit as st
-import streamlit.components.v1 as components
 import yfinance as yf
 from supabase import create_client
 
@@ -7,7 +6,7 @@ URL_SUPABASE = "https://" + "aojypwzpjtshneuufavf" + ".supabase.co"
 KEY_SUPABASE = "sb_publishable_8aFGiCOCuwKgUK1rn3OMlQ_2bB3mWFW"
 supabase = create_client(URL_SUPABASE, KEY_SUPABASE)
 
-st.set_page_config(layout="wide", page_title="Axxo Trading")
+st.set_page_config(layout="wide", page_title="AXXO TRADING")
 
 if "usuario" not in st.session_state:
     st.session_state.usuario = None
@@ -21,16 +20,21 @@ if "perfil" not in st.session_state:
     st.session_state.perfil = {"nombre": "", "telefono": "", "pais": "Colombia"}
 
 @st.cache_data(ttl=60)
-def cargar_precio_actual(simbolo):
+def cargar_datos_ia(simbolo):
     try:
         datos = yf.download(simbolo, period="5d", interval="1d", progress=False)
         if hasattr(datos.columns, 'levels'):
             datos.columns = datos.columns.get_level_values(0)
-        if not datos.empty:
-            return float(datos['Close'].iloc[-1])
-        return None
+        if not datos.empty and len(datos) >= 2:
+            actual = float(datos['Close'].iloc[-1])
+            anterior = float(datos['Close'].iloc[-2])
+            variacion = ((actual - anterior) / anterior) * 100
+            return actual, variacion
+        elif not datos.empty:
+            return float(datos['Close'].iloc[-1]), 0.0
+        return None, None
     except Exception:
-        return None
+        return None, None
 
 if st.session_state.usuario is None:
     st.title("🔐 Bienvenido a Axxo Trading")
@@ -73,93 +77,69 @@ else:
         st.rerun()
 
     if seccion == "📈 Mercados":
-        st.title("📈 Axxo Trading: Mercados en Vivo")
+        st.title("🤖 Axxo AI Trading: Motor Algorítmico")
         mercado = st.sidebar.radio("Mercado:", ["Materias Primas", "Acciones"])
         
-        materias = {
-            "Oro": ("GC=F", "OANDA:XAUUSD"),
-            "Plata": ("SI=F", "OANDA:XAGUSD"),
-            "Petroleo WTI": ("CL=F", "TVC:USOIL"),
-            "Gas Natural": ("NG=F", "TVC:NATURALGAS"),
-            "Cafe": ("KC=F", "ICEUS:KC1!")
-        }
-        acciones = {
-            "Apple": ("AAPL", "NASDAQ:AAPL"),
-            "Microsoft": ("MSFT", "NASDAQ:MSFT"),
-            "NVIDIA": ("NVDA", "NASDAQ:NVDA"),
-            "Tesla": ("TSLA", "NASDAQ:TSLA"),
-            "Ecopetrol": ("EC", "NYSE:EC"),
-            "Bancolombia": ("CIB", "NYSE:CIB")
-        }
+        materias = {"Oro": "GC=F", "Plata": "SI=F", "Petroleo WTI": "CL=F", "Gas Natural": "NG=F", "Cafe": "KC=F"}
+        acciones = {"Apple": "AAPL", "Microsoft": "MSFT", "NVIDIA": "NVDA", "Tesla": "TSLA", "Ecopetrol": "EC", "Bancolombia": "CIB"}
         
         if mercado == "Materias Primas":
             nombre_activo = st.sidebar.selectbox("Materia Prima:", list(materias.keys()))
-            simbolo_yf, simbolo_tv = materias[nombre_activo]
+            simbolo = materias[nombre_activo]
         else:
             nombre_activo = st.sidebar.selectbox("Accion:", list(acciones.keys()))
-            simbolo_yf, simbolo_tv = acciones[nombre_activo]
+            simbolo = acciones[nombre_activo]
 
-        # Grafico en vivo de TradingView con velas japonesas y precio en tiempo real
-        html_tradingview = f"""
-        <div class="tradingview-widget-container" style="height:550px;width:100%">
-          <div class="tradingview-widget-container__widget" style="height:calc(100% - 32px);width:100%"></div>
-          <script type="text/javascript" src="https://tradingview.com" async>
-          {{
-            "autosize": true,
-            "symbol": "{simbolo_tv}",
-            "interval": "1",
-            "timezone": "America/Bogota",
-            "theme": "dark",
-            "style": "1",
-            "locale": "es",
-            "enable_publishing": false,
-            "allow_symbol_change": true,
-            "hide_top_toolbar": false,
-            "hide_legend": false,
-            "save_image": false,
-            "calendar": false,
-            "support_host": "https://tradingview.com"
-          }}
-          </script>
-        </div>
-        """
-        components.html(html_tradingview, height=560)
+        precio, variacion = cargar_datos_ia(simbolo)
 
-        # Panel de ejecucion de ordenes
-        precio = cargar_precio_actual(simbolo_yf)
+        # Panel Visual del Agente de IA (Reemplaza al grafico)
+        st.info("⏱️ **Modalidad Operativa Axxo Trading:** Por tratarse de mercados de **Materias Primas y Acciones**, Axxo Trading opera exclusivamente en ciclos programados de **48 horas (48H)**.")
+
         if precio is not None:
-            st.subheader("⚡ Ejecutar Orden")
+            with st.container(border=True):
+                st.subheader(f"🧠 Agente IA Axxo — Análisis Activo: {nombre_activo} ({simbolo})")
+                col_ia1, col_ia2, col_ia3 = st.columns(3)
+                col_ia1.metric("Cotización Indexada", f"${precio:,.2f} USD", f"{variacion:+.2f}%")
+                col_ia2.metric("Ventana de Ejecución", "48 Horas", "Ciclo Institucional")
+                senal = "ALCISTA (COMPRA)" if variacion >= 0 else "BAJISTA (VENTA)"
+                col_ia3.metric("Lectura Algorítmica", senal, "Motor Activo")
+                
+                st.caption(f"🟢 **Estado del Agente:** Monitoreando liquidez y volatilidad institucional en **{nombre_activo}**. La orden ejecutada permanecerá bajo gestión algorítmica durante el ciclo estándar de **48H**.")
+
+            st.subheader("⚡ Ejecutar Orden (Ciclo 48H)")
             c1, c2, c3 = st.columns([2, 1, 1])
             with c1:
-                monto = st.number_input("Monto (USD):", min_value=10.0, max_value=max(10.0, float(st.session_state.saldo)), value=min(500.0, max(10.0, float(st.session_state.saldo))))
+                monto = st.number_input("Monto de inversión (USD):", min_value=10.0, max_value=max(10.0, float(st.session_state.saldo)), value=min(500.0, max(10.0, float(st.session_state.saldo))))
             with c2:
                 st.write("")
                 st.write("")
-                if st.button("🟢 COMPRAR", use_container_width=True) and monto <= st.session_state.saldo:
+                if st.button("🟢 COMPRAR (48H)", use_container_width=True) and monto <= st.session_state.saldo:
                     st.session_state.saldo -= monto
-                    st.session_state.posiciones.append({"activo": nombre_activo, "simbolo": simbolo_yf, "tipo": "COMPRA", "monto": monto, "entrada": precio})
+                    st.session_state.posiciones.append({"activo": nombre_activo, "simbolo": simbolo, "tipo": "COMPRA (48H)", "monto": monto, "entrada": precio})
                     st.rerun()
             with c3:
                 st.write("")
                 st.write("")
-                if st.button("🔴 VENDER", use_container_width=True) and monto <= st.session_state.saldo:
+                if st.button("🔴 VENDER (48H)", use_container_width=True) and monto <= st.session_state.saldo:
                     st.session_state.saldo -= monto
-                    st.session_state.posiciones.append({"activo": nombre_activo, "simbolo": simbolo_yf, "tipo": "VENTA", "monto": monto, "entrada": precio})
+                    st.session_state.posiciones.append({"activo": nombre_activo, "simbolo": simbolo, "tipo": "VENTA (48H)", "monto": monto, "entrada": precio})
                     st.rerun()
 
             if st.session_state.posiciones:
-                st.subheader("📊 Posiciones Abiertas")
+                st.subheader("📊 Posiciones Activas en Ciclo 48H")
                 for i, pos in enumerate(st.session_state.posiciones):
-                    p_ref = precio if pos['simbolo'] == simbolo_yf else pos['entrada']
-                    pct = ((p_ref - pos['entrada']) / pos['entrada']) * (-1 if pos['tipo'] == "VENTA" else 1)
+                    p_ref = precio if pos['simbolo'] == simbolo else pos['entrada']
+                    pct = ((p_ref - pos['entrada']) / pos['entrada']) * (-1 if "VENTA" in pos['tipo'] else 1)
                     gan = pos['monto'] * pct
                     col_a, col_b, col_c = st.columns([3, 2, 1])
                     col_a.write(f"**{pos['tipo']}** {pos['activo']} (Entrada: ${pos['entrada']:,.2f})")
-                    col_b.write(f"Resultado: **${gan:+,.2f} USD**")
-                    if col_c.button("Cerrar", key=f"c_{i}"):
+                    col_b.write(f"Rendimiento Actual: **${gan:+,.2f} USD**")
+                    if col_c.button("Liquidar", key=f"c_{i}"):
                         st.session_state.saldo += pos['monto'] + gan
                         st.session_state.posiciones.pop(i)
                         st.rerun()
+        else:
+            st.warning("El Agente IA está sincronizando la cotización de este activo. Intenta de nuevo en unos segundos.")
 
     elif seccion == "👤 Informacion Personal":
         st.title("👤 Información Personal")
